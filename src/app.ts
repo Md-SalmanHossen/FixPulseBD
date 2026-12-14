@@ -17,7 +17,13 @@ app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev")); // request 
 app.get("/", (_req, res) => {
   res.json({ success: true, message: "Welcome to FixPulse BD API. See /api/v1/health" });
 });
+app.get("/api/v1/health", (_req, res) => {
+  res.json({ success: true, message: "OK", time: new Date().toISOString() });
+});
 
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: `Route not found: ${req.method} ${req.originalUrl}` });
+});
 
 
 export default app;

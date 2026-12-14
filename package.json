@@ -9,7 +9,8 @@
     "start": "node dist/server.js",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "typecheck":"tsc --noEmit"
   },
   "keywords": [],
   "author": "",
