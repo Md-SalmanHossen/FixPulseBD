@@ -1,6 +1,6 @@
 import app from "./app.js";
-import { env } from "./configs/env.js";
-import { prisma } from "./configs/prisma.js";
+import { env } from "./configs/env.config.js";
+import { prisma } from "./configs/prisma.client.js";
 
 
 async function main() {

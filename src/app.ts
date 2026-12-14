@@ -6,7 +6,7 @@ import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
 
-import { env } from "./configs/env.js";
+import { env } from "./configs/env.config.js";
 import apiRoutes from './routes/index.js';
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 import { notFoundHandler } from "./middlewares/notFound.middleware.js";

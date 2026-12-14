@@ -5,7 +5,7 @@
 // (Prisma errors are added in Phase 3, JWT errors in Phase 4.)
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
-import { env } from "../configs/env.js";
+import { env } from "../configs/env.config.js";
 import { AppError } from "../utils/AppError.utils.js";
 
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction) {
