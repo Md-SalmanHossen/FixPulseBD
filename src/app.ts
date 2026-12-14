@@ -5,25 +5,27 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import morgan from "morgan";
+
 import { env } from "./configs/env.js";
+import apiRoutes from './routes/index.js';
+import { errorHandler } from "./middlewares/errorHandler.middleware.js";
+import { notFoundHandler } from "./middlewares/notFound.middleware.js";
 
 const app = express();
 
-app.use(helmet()); // secure HTTP headers
+app.use(helmet()); 
+
 app.use(cors({ origin: env.CORS_ORIGIN === "*" ? "*" : env.CORS_ORIGIN.split(",") }));
+
 app.use(express.json({ limit: "1mb" })); 
-app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev")); // request logs
+app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev")); 
 
 app.get("/", (_req, res) => {
   res.json({ success: true, message: "Welcome to FixPulse BD API. See /api/v1/health" });
 });
-app.get("/api/v1/health", (_req, res) => {
-  res.json({ success: true, message: "OK", time: new Date().toISOString() });
-});
 
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: `Route not found: ${req.method} ${req.originalUrl}` });
-});
-
+app.use("/api/v1",apiRoutes);
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
