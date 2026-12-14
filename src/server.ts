@@ -2,16 +2,36 @@ import app from "./app.js";
 import { env } from "./configs/env.js";
 import { prisma } from "./configs/prisma.js";
 
-const PORT = env.PORT;
 
-try {
-  await prisma.$connect();
-  console.log("✅ Database connected");
+async function main() {
 
-  app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
+  await prisma.$queryRaw`SELECT 1`; 
+  console.log("\nDatabase connected");
+
+  const server=app.listen(env.PORT,()=>{
+    console.log(`Server listening on port http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
-} catch (error) {
-  console.error("❌ Database connection failed:", error);
-  process.exit(1);
+
+  const shutdown=(single:string)=>{
+    
+    console.log(`\nReceived ${single}. Shutting down...`);
+    
+    server.close(async ()=>{
+      await prisma.$disconnect();
+      process.exit(0);
+    });
+
+  }
+
+  process.on("SIGINT",()=>shutdown("SIGINT"));
+  process.on("SIGTERM",()=>shutdown("SIGTERM"));
+
 }
+
+main().catch(async (err)=>{
+  
+  console.error("Error starting server:", err);
+  await prisma.$disconnect();
+  process.exit(1);
+  
+})
