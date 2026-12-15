@@ -1,8 +1,3 @@
-// src/middlewares/errorHandler.ts
-// The ONE place where errors become HTTP responses.
-// Express 5 sends errors from async handlers here automatically.
-// Phase 1 version: AppError, ZodError, broken JSON, unknown errors.
-// (Prisma errors are added in Phase 3, JWT errors in Phase 4.)
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
 import { env } from "../configs/env.config.js";
@@ -24,7 +19,6 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     message = "Validation failed.";
     details = err.issues.map((i) => ({ field: i.path.join("."), message: i.message }));
   }else if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    // Database errors with a known code (https://www.prisma.io/docs/orm/reference/error-reference)
     if (err.code === "P2002") {
       statusCode = 409;
       message = "A record with this value already exists.";

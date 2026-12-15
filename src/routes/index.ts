@@ -4,8 +4,6 @@ import app from '../app.js';
 
 const router = Router();
 
-
-
 router.get('/health',(_req,res)=>{
    res.json({
       success:true,
