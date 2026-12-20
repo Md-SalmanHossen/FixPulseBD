@@ -1,0 +1,297 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+enum Role {
+  ADMIN
+  CUSTOMER
+  TECHNICIAN
+  STAFF
+}
+
+enum BookingStatus {
+  PENDING            // customer created the booking
+  PICKUP_ASSIGNED    // admin assigned pickup staff
+  DEVICE_COLLECTED   // staff collected the device
+  DIAGNOSING         // admin assigned a technician
+  AWAITING_APPROVAL  // technician submitted the diagnosis
+  APPROVED           // customer approved cost + duration
+  ESTIMATE_REJECTED  // customer rejected the estimate (device goes back)
+  REPAIRING          // technician started the repair
+  REPAIRED           // repair completed, invoice created
+  DELIVERY_ASSIGNED  // admin assigned delivery staff
+  COMPLETED          // device delivered, lifecycle finished
+  CANCELLED          // cancelled before collection
+}
+
+enum PickupStatus {
+  ASSIGNED
+  ON_THE_WAY
+  COLLECTED
+  FAILED
+}
+
+enum DiagnosisStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+}
+
+enum RepairStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  BANK_TRANSFER
+  MOBILE_BANKING
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+// ─────────────────────────────── MODELS ───────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  address      String?
+  passwordHash String   @map("password_hash")
+  role         Role     @default(CUSTOMER)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  bookings          Booking[]              @relation("CustomerBookings")
+  technicianJobs    Booking[]              @relation("TechnicianBookings")
+  pickups           Pickup[]
+  deliveries        Delivery[]
+  diagnoses         Diagnosis[]
+  repairs           Repair[]
+  reviews           Review[]               @relation("CustomerReviews")
+  moderatedReviews  Review[]               @relation("ModeratorReviews")
+  statusChanges     BookingStatusHistory[]
+
+  @@index([role])
+  @@map("users")
+}
+
+model DeviceCategory {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+  bookings    Booking[]
+
+  @@map("device_categories")
+}
+
+model Booking {
+  id                  String        @id @default(uuid())
+  trackingCode        String        @unique @map("tracking_code")
+  customerId          String        @map("customer_id")
+  categoryId          String        @map("category_id")
+  technicianId        String?       @map("technician_id")
+  brand               String
+  model               String
+  problemDescription  String        @map("problem_description")
+  pickupAddress       String        @map("pickup_address")
+  preferredPickupDate DateTime      @map("preferred_pickup_date")
+  status              BookingStatus @default(PENDING)
+  cancelReason        String?       @map("cancel_reason")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  customer   User            @relation("CustomerBookings", fields: [customerId], references: [id])
+  technician User?           @relation("TechnicianBookings", fields: [technicianId], references: [id])
+  category   DeviceCategory  @relation(fields: [categoryId], references: [id])
+  images     BookingImage[]
+  history    BookingStatusHistory[]
+  pickup     Pickup?
+  diagnosis  Diagnosis?
+  repair     Repair?
+  invoice    Invoice?
+  delivery   Delivery?
+  review     Review?
+
+  @@index([customerId])
+  @@index([technicianId])
+  @@index([status])
+  @@map("bookings")
+}
+
+model BookingImage {
+  id        String   @id @default(uuid())
+  bookingId String   @map("booking_id")
+  url       String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("booking_images")
+}
+
+model BookingStatusHistory {
+  id          String         @id @default(uuid())
+  bookingId   String         @map("booking_id")
+  fromStatus  BookingStatus? @map("from_status")
+  toStatus    BookingStatus  @map("to_status")
+  changedById String         @map("changed_by_id")
+  note        String?
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  changedBy User    @relation(fields: [changedById], references: [id])
+
+  @@index([bookingId])
+  @@map("booking_status_history")
+}
+
+model Pickup {
+  id          String       @id @default(uuid())
+  bookingId   String       @unique @map("booking_id")
+  staffId     String       @map("staff_id")
+  status      PickupStatus @default(ASSIGNED)
+  note        String?
+  assignedAt  DateTime     @default(now()) @map("assigned_at")
+  collectedAt DateTime?    @map("collected_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  staff   User    @relation(fields: [staffId], references: [id])
+
+  @@index([staffId])
+  @@map("pickups")
+}
+
+model Diagnosis {
+  id                    String          @id @default(uuid())
+  bookingId             String          @unique @map("booking_id")
+  technicianId          String          @map("technician_id")
+  findings              String
+  repairDescription     String          @map("repair_description")
+  estimatedCost         Decimal         @map("estimated_cost") @db.Decimal(10, 2)
+  estimatedDurationDays Int             @map("estimated_duration_days")
+  status                DiagnosisStatus @default(PENDING_APPROVAL)
+  customerNote          String?         @map("customer_note")
+  respondedAt           DateTime?       @map("responded_at")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+
+  booking    Booking @relation(fields: [bookingId], references: [id])
+  technician User    @relation(fields: [technicianId], references: [id])
+  repair     Repair?
+
+  @@map("diagnoses")
+}
+
+model Repair {
+  id           String       @id @default(uuid())
+  bookingId    String       @unique @map("booking_id")
+  diagnosisId  String       @unique @map("diagnosis_id")
+  technicianId String       @map("technician_id")
+  status       RepairStatus @default(IN_PROGRESS)
+  startedAt    DateTime     @default(now()) @map("started_at")
+  completedAt  DateTime?    @map("completed_at")
+
+  booking    Booking        @relation(fields: [bookingId], references: [id])
+  diagnosis  Diagnosis      @relation(fields: [diagnosisId], references: [id])
+  technician User           @relation(fields: [technicianId], references: [id])
+  updates    RepairUpdate[]
+
+  @@map("repairs")
+}
+
+model RepairUpdate {
+  id        String   @id @default(uuid())
+  repairId  String   @map("repair_id")
+  note      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  repair Repair @relation(fields: [repairId], references: [id], onDelete: Cascade)
+
+  @@index([repairId])
+  @@map("repair_updates")
+}
+
+model Invoice {
+  id            String         @id @default(uuid())
+  invoiceNumber String         @unique @map("invoice_number")
+  bookingId     String         @unique @map("booking_id")
+  amount        Decimal        @db.Decimal(10, 2)
+  paymentStatus PaymentStatus  @default(UNPAID) @map("payment_status")
+  paymentMethod PaymentMethod? @map("payment_method")
+  paidAt        DateTime?      @map("paid_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@map("invoices")
+}
+
+model Delivery {
+  id          String         @id @default(uuid())
+  bookingId   String         @unique @map("booking_id")
+  staffId     String         @map("staff_id")
+  status      DeliveryStatus @default(ASSIGNED)
+  note        String?
+  assignedAt  DateTime       @default(now()) @map("assigned_at")
+  deliveredAt DateTime?      @map("delivered_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  staff   User    @relation(fields: [staffId], references: [id])
+
+  @@index([staffId])
+  @@map("deliveries")
+}
+
+model Review {
+  id             String       @id @default(uuid())
+  bookingId      String       @unique @map("booking_id")
+  customerId     String       @map("customer_id")
+  rating         Int
+  comment        String?
+  status         ReviewStatus @default(PENDING)
+  moderatedById  String?      @map("moderated_by_id")
+  moderationNote String?      @map("moderation_note")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  booking     Booking @relation(fields: [bookingId], references: [id])
+  customer    User    @relation("CustomerReviews", fields: [customerId], references: [id])
+  moderatedBy User?   @relation("ModeratorReviews", fields: [moderatedById], references: [id])
+
+  @@map("reviews")
+}
