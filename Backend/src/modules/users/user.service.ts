@@ -15,7 +15,7 @@ export async function listUsers(query: ListUsersQuery) {
     ...(query.search
       ? {
           OR: [
-            { name: { contains: query.search, mode: "insensitive" } },
+            { name: {contains: query.search, mode: "insensitive" } },
             { email: { contains: query.search, mode: "insensitive" } },
           ],
         }
@@ -24,11 +24,22 @@ export async function listUsers(query: ListUsersQuery) {
 
   const { skip, take } = getPagination(query.page, query.limit);
   const [users, total] = await prisma.$transaction([
-    prisma.user.findMany({ where, select: safeUserSelect, skip, take, orderBy: { createdAt: "desc" } }),
+    prisma.user.findMany({
+      where,
+      select: safeUserSelect,
+      skip,
+      take,
+      orderBy: {
+        createdAt: "desc" 
+      } 
+    }),
     prisma.user.count({ where }),
   ]);
 
-  return { users, meta: buildMeta(query.page, query.limit, total) };
+  return {
+    users,
+    meta: buildMeta(query.page, query.limit, total) 
+  };
 }
 
 export async function getUserById(id: string) {
