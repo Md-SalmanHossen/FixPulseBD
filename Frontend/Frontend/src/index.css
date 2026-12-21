@@ -1,0 +1,142 @@
+@import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* ───────────── Design tokens ─────────────
+   Palette is taken from a circuit board:
+   solder-mask green, copper traces, silkscreen white. */
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-board: #0f3b2e;
+  --color-board-950: #08241c;
+  --color-board-900: #0b2f25;
+  --color-board-700: #14503e;
+  --color-board-600: #1b6650;
+  --color-board-100: #dfe9e4;
+
+  --color-copper: #c68a3e;
+  --color-copper-600: #a9712b;
+  --color-copper-300: #e2b778;
+  --color-copper-50: #f8efe2;
+
+  --color-paper: #f2f4f1;
+  --color-card: #ffffff;
+  --color-ink: #13201b;
+  --color-muted: #5c6b65;
+  --color-faint: #8a9892;
+  --color-line: #d9dfdb;
+
+  --color-ok: #1f8a5b;
+  --color-ok-50: #e3f2ea;
+  --color-warn: #a66a12;
+  --color-warn-50: #fbf1de;
+  --color-bad: #b8402e;
+  --color-bad-50: #f8e5e1;
+  --color-info: #2c6a8a;
+  --color-info-50: #e2eef4;
+
+  --radius-tag: 14px;
+}
+
+@utility font-cond {
+  font-stretch: 72%;
+}
+@utility font-semicond {
+  font-stretch: 86%;
+}
+@utility font-wide {
+  font-stretch: 115%;
+}
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper text-ink font-sans;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-copper);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: var(--color-copper-300);
+    color: var(--color-board-950);
+  }
+}
+
+/* Faint copper traces behind dark board surfaces */
+.board-texture {
+  background-color: var(--color-board);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(198 138 62 / 0.16) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+/* Perforated edge used on the repair ticket */
+.perforation {
+  background-image: radial-gradient(circle, var(--color-paper) 4px, transparent 4.5px);
+  background-size: 16px 12px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+.perforation-dark {
+  background-image: radial-gradient(circle, var(--color-board) 4px, transparent 4.5px);
+  background-size: 16px 12px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+@keyframes pulse-run {
+  0% {
+    stroke-dashoffset: 1000;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+.pulse-run {
+  stroke-dasharray: 60 940;
+  animation: pulse-run 4.5s linear infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #e6eae7;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.6), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-run,
+  .skeleton::after {
+    animation: none;
+  }
+}
