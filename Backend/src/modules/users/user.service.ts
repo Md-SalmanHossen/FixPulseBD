@@ -43,18 +43,32 @@ export async function listUsers(query: ListUsersQuery) {
 }
 
 export async function getUserById(id: string) {
-  const user = await prisma.user.findUnique({ where: { id }, select: safeUserSelect });
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: safeUserSelect 
+  });
+
   if (!user) throw new AppError(404, "User not found.");
   return user;
 }
 
 export async function createUser(input: CreateUserInput) {
-  const exists = await prisma.user.findUnique({ where: { email: input.email } });
+  const exists = await prisma.user.findUnique({
+    where: { 
+      email: input.email 
+    } 
+  });
   if (exists) throw new AppError(409, "Email is already registered.");
 
   const { password, ...rest } = input;
   const passwordHash = await bcrypt.hash(password, env.BCRYPT_SALT_ROUNDS);
-  return prisma.user.create({ data: { ...rest, passwordHash }, select: safeUserSelect });
+  return prisma.user.create({
+    data: { 
+      ...rest, 
+      passwordHash 
+    },
+    select: safeUserSelect 
+  });
 }
 
 export async function updateUser(id: string, input: UpdateUserInput, actingAdminId: string) {
@@ -64,5 +78,9 @@ export async function updateUser(id: string, input: UpdateUserInput, actingAdmin
     throw new AppError(400, "You cannot deactivate yourself or remove your own ADMIN role.");
   }
 
-  return prisma.user.update({ where: { id }, data: input, select: safeUserSelect });
+  return prisma.user.update({
+    where: { id }, 
+    data: input, 
+    select: safeUserSelect 
+  });
 }
