@@ -13,8 +13,9 @@ export function validate(schemas: RequestSchemas) {
       if (schemas.body)  res.locals.body = schemas.body.parse(req.body ?? {});
       if (schemas.query) res.locals.query = schemas.query.parse(req.query);
       if (schemas.params) res.locals.params = schemas.params.parse(req.params);
-    } catch (error) {
       next();
+    } catch (error) {
+      next(error);
     }
   };
 } 

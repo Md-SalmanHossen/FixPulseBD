@@ -33,6 +33,8 @@ export async function authentication(req:Request,_res:Response,next:NextFunction
       role:user.role
    };
 
+   next();
+
    } catch (error) {
       next(error);
    }
